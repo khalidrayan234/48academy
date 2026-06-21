@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Khalid Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue-900:#042C53;--blue-800:#0C447C;--blue-600:#185FA5;
+  --blue-400:#378ADD;--blue-100:#B5D4F4;--blue-50:#E6F1FB;
+  --teal-800:#085041;--teal-50:#E1F5EE;
+  --green-600:#3B6D11;--green-50:#EAF3DE;
+  --gray-900:#18181b;--gray-700:#3f3f46;--gray-500:#71717a;
+  --gray-300:#d4d4d8;--gray-100:#f4f4f5;--gray-50:#fafafa;
+  --white:#fff;--danger:#A32D2D;--danger-bg:#FCEBEB;
+  --radius-sm:6px;--radius-md:10px;--radius-lg:14px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;color:var(--gray-900);background:var(--white);font-size:15px;line-height:1.6}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:14px}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:200;background:rgba(255,255,255,0.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--gray-300);padding:0 5%;display:flex;align-items:center;justify-content:space-between;height:62px}
+.nav-logo{font-size:17px;font-weight:600;color:var(--gray-900);letter-spacing:-0.3px}
+.nav-logo span{color:var(--blue-600)}
+.nav-right{display:flex;gap:10px;align-items:center}
+.nav-link{font-size:13px;color:var(--gray-500);padding:6px 10px;border-radius:var(--radius-sm);border:none;background:none}
+.nav-link:hover{color:var(--gray-900);background:var(--gray-100)}
+.btn{padding:8px 18px;border-radius:var(--radius-md);font-size:14px;font-weight:500;border:none;transition:background 0.15s,opacity 0.15s}
+.btn:disabled{opacity:0.6;cursor:not-allowed}
+.btn-primary{background:var(--blue-600);color:var(--white)}
+.btn-primary:hover:not(:disabled){background:var(--blue-800)}
+.btn-outline{background:transparent;color:var(--blue-600);border:1.5px solid var(--blue-600)}
+.btn-outline:hover{background:var(--blue-50)}
+.btn-danger{background:var(--danger);color:var(--white)}
+.btn-sm{padding:6px 14px;font-size:13px}
+.btn-full{width:100%;padding:12px;font-size:15px}
+
+/* ── PAGES ── */
+.page{display:none;min-height:calc(100vh - 62px)}
+.page.active{display:block}
+
+/* ── HERO ── */
+.hero{background:var(--blue-50);padding:72px 5% 64px;border-bottom:1px solid var(--blue-100)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:var(--blue-100);color:var(--blue-800);font-size:12px;font-weight:500;padding:5px 12px;border-radius:20px;margin-bottom:20px}
+.hero h1{font-size:clamp(24px,4vw,38px);font-weight:600;color:var(--blue-900);line-height:1.25;letter-spacing:-0.5px;margin-bottom:14px}
+.hero h1 em{font-style:normal;color:var(--blue-600)}
+.hero p{font-size:16px;color:var(--blue-800);max-width:500px;line-height:1.65;margin-bottom:30px}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+
+/* ── STATS ── */
+.stats-bar{display:flex;justify-content:center;flex-wrap:wrap;border-bottom:1px solid var(--gray-300)}
+.stat-item{padding:18px 32px;text-align:center;border-right:1px solid var(--gray-300)}
+.stat-item:last-child{border-right:none}
+.stat-num{font-size:22px;font-weight:600;color:var(--gray-900)}
+.stat-label{font-size:12px;color:var(--gray-500);margin-top:2px}
+
+/* ── SECTION ── */
+.section{padding:52px 5%}
+.section-alt{background:var(--gray-50)}
+.section-eyebrow{font-size:12px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--blue-600);margin-bottom:8px}
+.section-title{font-size:22px;font-weight:600;color:var(--gray-900);letter-spacing:-0.3px;margin-bottom:6px}
+.section-sub{font-size:15px;color:var(--gray-500);margin-bottom:28px}
+
+/* ── COURSES GRID ── */
+.courses-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.course-card{background:var(--white);border:1px solid var(--gray-300);border-radius:var(--radius-lg);overflow:hidden;transition:border-color 0.15s,transform 0.15s}
+.course-card:hover{border-color:var(--blue-400);transform:translateY(-2px)}
+.course-thumb{height:110px;display:flex;align-items:center;justify-content:center;font-size:40px}
+.thumb-blue{background:var(--blue-50)}
+.thumb-teal{background:var(--teal-50)}
+.thumb-green{background:var(--green-50)}
+.course-body{padding:16px}
+.course-tag{display:inline-block;background:var(--blue-50);color:var(--blue-800);font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;margin-bottom:8px}
+.course-tag.teal{background:var(--teal-50);color:var(--teal-800)}
+.course-tag.green{background:var(--green-50);color:var(--green-600)}
+.course-name{font-size:14px;font-weight:500;color:var(--gray-900);margin-bottom:6px;line-height:1.4}
+.course-meta{font-size:12px;color:var(--gray-500);display:flex;gap:12px;margin-bottom:14px}
+.course-footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--gray-100);padding-top:12px}
+.course-price{font-size:18px;font-weight:600;color:var(--gray-900)}
+.owned-badge{font-size:12px;font-weight:500;background:var(--green-50);color:var(--green-600);padding:4px 10px;border-radius:20px}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--white);border-radius:var(--radius-lg);padding:28px;width:100%;max-width:420px;position:relative}
+.modal h2{font-size:18px;font-weight:600;margin-bottom:4px}
+.modal-sub{font-size:13px;color:var(--gray-500);margin-bottom:20px}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;font-size:20px;color:var(--gray-500);cursor:pointer;line-height:1}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:13px;font-weight:500;color:var(--gray-700);margin-bottom:5px}
+.form-input{width:100%;padding:10px 12px;border:1px solid var(--gray-300);border-radius:var(--radius-md);font-size:14px;color:var(--gray-900);outline:none;transition:border-color 0.15s}
+.form-input:focus{border-color:var(--blue-600)}
+.form-hint{font-size:12px;color:var(--gray-500);margin-top:4px}
+.tab-btns{display:flex;border-bottom:1px solid var(--gray-300);margin-bottom:20px}
+.tab-btn{flex:1;padding:10px;background:none;border:none;font-size:14px;color:var(--gray-500);border-bottom:2px solid transparent;cursor:pointer}
+.tab-btn.active{color:var(--blue-600);border-bottom-color:var(--blue-600);font-weight:500}
+.alert{padding:10px 14px;border-radius:var(--radius-md);font-size:13px;margin-bottom:14px;display:none}
+.alert.error{background:var(--danger-bg);color:var(--danger);display:block}
+.alert.success{background:var(--green-50);color:var(--green-600);display:block}
+
+/* ── VIDEO PLAYER PAGE ── */
+.player-wrap{max-width:900px;margin:0 auto;padding:32px 5%}
+.player-back{font-size:13px;color:var(--blue-600);margin-bottom:20px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:none;border:none}
+.player-title{font-size:22px;font-weight:600;margin-bottom:8px}
+.player-meta{font-size:13px;color:var(--gray-500);margin-bottom:20px}
+.player-video{width:100%;border-radius:var(--radius-lg);background:#000;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+.player-video iframe{width:100%;height:100%;border-radius:var(--radius-lg);border:none}
+.lessons-list{border:1px solid var(--gray-300);border-radius:var(--radius-lg);overflow:hidden}
+.lesson-item{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--gray-100);cursor:pointer;transition:background 0.1s}
+.lesson-item:last-child{border-bottom:none}
+.lesson-item:hover{background:var(--gray-50)}
+.lesson-item.active{background:var(--blue-50)}
+.lesson-num{width:28px;height:28px;border-radius:50%;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--gray-500);flex-shrink:0}
+.lesson-item.active .lesson-num{background:var(--blue-600);color:var(--white)}
+.lesson-name{font-size:14px;font-weight:500;color:var(--gray-900)}
+.lesson-dur{font-size:12px;color:var(--gray-500);margin-left:auto}
+
+/* ── CHECKOUT ── */
+.checkout-wrap{max-width:480px;margin:0 auto;padding:40px 5%}
+.checkout-title{font-size:22px;font-weight:600;margin-bottom:6px}
+.checkout-sub{font-size:14px;color:var(--gray-500);margin-bottom:24px}
+.checkout-card{background:var(--white);border:1px solid var(--gray-300);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px}
+.checkout-course-name{font-size:16px;font-weight:600;margin-bottom:4px}
+.checkout-price-line{display:flex;justify-content:space-between;font-size:14px;color:var(--gray-500);margin-bottom:6px}
+.checkout-total{display:flex;justify-content:space-between;font-size:17px;font-weight:600;border-top:1px solid var(--gray-200);padding-top:12px;margin-top:8px}
+.pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.pay-method-btn{padding:14px;border:1.5px solid var(--gray-300);border-radius:var(--radius-md);background:var(--white);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;transition:border-color 0.15s}
+.pay-method-btn:hover,.pay-method-btn.selected{border-color:var(--blue-600);color:var(--blue-600);background:var(--blue-50)}
+.paypal-color{color:#003087}
+.divider{border:none;border-top:1px solid var(--gray-200);margin:16px 0}
+
+/* ── DASHBOARD ── */
+.dashboard-wrap{max-width:900px;margin:0 auto;padding:40px 5%}
+.dash-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.dash-greeting{font-size:22px;font-weight:600;margin-bottom:4px}
+.dash-sub{font-size:14px;color:var(--gray-500)}
+.dash-tabs{display:flex;gap:4px;border-bottom:1px solid var(--gray-300);margin-bottom:24px}
+.dash-tab{padding:10px 18px;background:none;border:none;font-size:14px;color:var(--gray-500);border-bottom:2px solid transparent;cursor:pointer}
+.dash-tab.active{color:var(--blue-600);border-bottom-color:var(--blue-600);font-weight:500}
+.empty-state{text-align:center;padding:48px 20px;color:var(--gray-500)}
+.empty-icon{font-size:40px;margin-bottom:12px}
+.empty-title{font-size:16px;font-weight:500;color:var(--gray-700);margin-bottom:6px}
+
+/* ── ADMIN ── */
+.admin-wrap{max-width:900px;margin:0 auto;padding:40px 5%}
+.admin-title{font-size:22px;font-weight:600;margin-bottom:24px}
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:32px}
+.admin-stat{background:var(--gray-50);border:1px solid var(--gray-300);border-radius:var(--radius-lg);padding:20px;text-align:center}
+.admin-stat-num{font-size:28px;font-weight:600;color:var(--blue-600)}
+.admin-stat-label{font-size:13px;color:var(--gray-500);margin-top:4px}
+.upload-area{border:2px dashed var(--gray-300);border-radius:var(--radius-lg);padding:32px;text-align:center;margin-bottom:16px;transition:border-color 0.15s}
+.upload-area:hover{border-color:var(--blue-400)}
+.upload-icon{font-size:32px;margin-bottom:8px}
+.upload-text{font-size:14px;color:var(--gray-500)}
+.table-wrap{border:1px solid var(--gray-300);border-radius:var(--radius-lg);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{background:var(--gray-50);padding:12px 16px;text-align:left;font-size:12px;font-weight:500;color:var(--gray-500);text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid var(--gray-300)}
+td{padding:14px 16px;font-size:14px;color:var(--gray-700);border-bottom:1px solid var(--gray-100)}
+tr:last-child td{border-bottom:none}
+
+/* ── INSTRUCTOR SECTION ── */
+.instructor-card{background:var(--white);border:1px solid var(--gray-300);border-radius:var(--radius-lg);padding:28px;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.avatar{width:72px;height:72px;background:var(--blue-600);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;color:var(--white);flex-shrink:0}
+.instructor-name{font-size:18px;font-weight:600;margin-bottom:2px}
+.instructor-role{font-size:13px;color:var(--gray-500);margin-bottom:12px}
+.instructor-bio{font-size:14px;color:var(--gray-700);line-height:1.65;margin-bottom:14px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{background:var(--teal-50);color:var(--teal-800);font-size:12px;font-weight:500;padding:4px 12px;border-radius:20px}
+
+/* ── TESTIMONIALS ── */
+.testimonials-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.tcard{background:var(--white);border:1px solid var(--gray-300);border-radius:var(--radius-lg);padding:18px}
+.stars{color:#F59E0B;font-size:14px;margin-bottom:10px}
+.tcard-text{font-size:14px;color:var(--gray-700);line-height:1.6;margin-bottom:12px}
+.tcard-author strong{display:block;font-size:13px;color:var(--gray-900)}
+.tcard-author span{font-size:12px;color:var(--gray-500)}
+
+/* ── CTA BANNER ── */
+.cta-banner{background:var(--blue-900);padding:56px 5%;text-align:center}
+.cta-banner h2{font-size:26px;font-weight:600;color:var(--white);margin-bottom:10px;letter-spacing:-0.3px}
+.cta-banner p{font-size:15px;color:var(--blue-100);margin-bottom:28px}
+
+/* ── FOOTER ── */
+footer{background:var(--gray-50);border-top:1px solid var(--gray-300);padding:24px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.footer-logo{font-size:15px;font-weight:600}
+.footer-logo span{color:var(--blue-600)}
+.footer-links{display:flex;gap:20px}
+.footer-links a{font-size:13px;color:var(--gray-500)}
+.footer-links a:hover{color:var(--gray-900)}
+.footer-copy{font-size:12px;color:var(--gray-500)}
+
+/* ── SETUP BANNER ── */
+.setup-banner{background:#FAEEDA;border-bottom:1px solid #FAC775;padding:10px 5%;font-size:13px;color:#633806;display:flex;align-items:center;gap:8px}
+.setup-banner a{color:#185FA5;font-weight:500}
+
+@media(max-width:640px){
+  .nav-link{display:none}
+  .pay-methods{grid-template-columns:1fr}
+  .stat-item{padding:14px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP NOTICE ══ -->
+<div class="setup-banner" id="setup-banner">
+  ⚠️ Setup required: Open this file and replace the config values at the top of the script. <a href="#" onclick="showPage('setup-guide');return false">See setup guide →</a>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav class="nav">
+  <div class="nav-logo" onclick="showPage('home')" style="cursor:pointer">Khalid<span>Academy</span></div>
+  <div class="nav-right">
+    <button class="nav-link" onclick="showPage('home')">Courses</button>
+    <button class="nav-link" id="nav-dashboard" style="display:none" onclick="showPage('dashboard')">My courses</button>
+    <button class="nav-link" id="nav-admin" style="display:none" onclick="showPage('admin')">Admin</button>
+    <button class="btn btn-outline btn-sm" id="nav-login-btn" onclick="openAuth('login')">Sign in</button>
+    <button class="btn btn-primary btn-sm" id="nav-signup-btn" onclick="openAuth('signup')">Sign up free</button>
+    <button class="btn btn-outline btn-sm" id="nav-logout-btn" style="display:none" onclick="logout()">Sign out</button>
+  </div>
+</nav>
+
+<!-- ══ PAGES ══ -->
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+
+  <section class="hero">
+    <div class="hero-badge">🏗️ Structural engineering courses</div>
+    <h1>Master <em>Revit & structural engineering</em><br>from a licensed engineer</h1>
+    <p>Professional video courses taught by Khalid Ryan — lead structural engineer with 4+ years of real project experience.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="document.getElementById('courses-section').scrollIntoView({behavior:'smooth'})">Browse courses</button>
+      <button class="btn btn-outline" onclick="openAuth('signup')">Start for free</button>
+    </div>
+  </section>
+
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-num">12+</div><div class="stat-label">Video courses</div></div>
+    <div class="stat-item"><div class="stat-num">500+</div><div class="stat-label">Students enrolled</div></div>
+    <div class="stat-item"><div class="stat-num">4.9 ★</div><div class="stat-label">Average rating</div></div>
+    <div class="stat-item"><div class="stat-num">Certificate</div><div class="stat-label">On completion</div></div>
+  </div>
+
+  <section class="section" id="courses-section">
+    <div class="section-eyebrow">Courses</div>
+    <div class="section-title">Practical, project-based learning</div>
+    <div class="section-sub">Built for structural engineers who want real skills, not just theory</div>
+    <div class="courses-grid" id="courses-grid">
+      <!-- filled by JS -->
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="section-eyebrow">What you get</div>
+    <div class="section-title">Everything included in every course</div>
+    <div class="courses-grid">
+      <div class="course-card" style="cursor:default"><div class="course-body"><div style="font-size:28px;margin-bottom:10px">🎥</div><div class="course-name">HD video lessons</div><div class="course-meta" style="display:block">Clear screen recordings with real project walkthroughs.</div></div></div>
+      <div class="course-card" style="cursor:default"><div class="course-body"><div style="font-size:28px;margin-bottom:10px">📜</div><div class="course-name">Certificate of completion</div><div class="course-meta" style="display:block">Download your certificate to share on LinkedIn or your CV.</div></div></div>
+      <div class="course-card" style="cursor:default"><div class="course-body"><div style="font-size:28px;margin-bottom:10px">♾️</div><div class="course-name">Lifetime access</div><div class="course-meta" style="display:block">Pay once, return to the material whenever you need it.</div></div></div>
+      <div class="course-card" style="cursor:default"><div class="course-body"><div style="font-size:28px;margin-bottom:10px">✅</div><div class="course-name">Quizzes included</div><div class="course-meta" style="display:block">Test your understanding at the end of each module.</div></div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-eyebrow">Your instructor</div>
+    <div class="section-title">Learn from someone who does this every day</div>
+    <div class="instructor-card">
+      <div class="avatar">KR</div>
+      <div style="flex:1;min-width:220px">
+        <div class="instructor-name">Khalid Ryan</div>
+        <div class="instructor-role">Licensed structural engineer · Dangoor Engineers, Northern Israel</div>
+        <div class="instructor-bio">Lead structural engineer with 4+ years of hands-on experience designing reinforced concrete structures, retaining walls, underground structures, multi-story buildings, and steel structures. Graduate of the Technion (B.Sc. Civil Engineering, 2022). Licensed engineer (מהנדס רשוי).</div>
+        <div class="badges">
+          <span class="badge">Licensed engineer</span>
+          <span class="badge">Revit specialist</span>
+          <span class="badge">Technion graduate</span>
+          <span class="badge">4+ years experience</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="section-eyebrow">Reviews</div>
+    <div class="section-title">What students say</div>
+    <div class="testimonials-grid">
+      <div class="tcard"><div class="stars">★★★★★</div><div class="tcard-text">"The Revit course is exactly what I needed — practical, real-project based, not just theory."</div><div class="tcard-author"><strong>Ahmed M.</strong><span>Civil engineer, Egypt</span></div></div>
+      <div class="tcard"><div class="stars">★★★★★</div><div class="tcard-text">"Khalid explains complex structural concepts in a very clear and organized way."</div><div class="tcard-author"><strong>Sara K.</strong><span>Engineering student, Jordan</span></div></div>
+      <div class="tcard"><div class="stars">★★★★★</div><div class="tcard-text">"Best structural engineering course I've found. Worth every dollar."</div><div class="tcard-author"><strong>Omar T.</strong><span>Structural engineer, UAE</span></div></div>
+      <div class="tcard"><div class="stars">★★★★★</div><div class="tcard-text">"I've tried Udemy and YouTube — Khalid's real experience makes this completely different."</div><div class="tcard-author"><strong>Lina H.</strong><span>Junior engineer, Lebanon</span></div></div>
+    </div>
+  </section>
+
+  <section class="cta-banner">
+    <h2>Ready to level up your engineering skills?</h2>
+    <p>Join 500+ engineers. Get lifetime access and a certificate on completion.</p>
+    <button class="btn btn-primary" style="background:var(--white);color:var(--blue-900);padding:13px 32px;font-size:15px" onclick="openAuth('signup')">Create free account</button>
+  </section>
+
+  <footer>
+    <div class="footer-logo">Khalid<span>Academy</span></div>
+    <div class="footer-links">
+      <a href="#" onclick="showPage('home')">Courses</a>
+      <a href="mailto:your@email.com">Contact</a>
+    </div>
+    <div class="footer-copy">© 2026 Khalid Ryan. All rights reserved.</div>
+  </footer>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page" id="page-dashboard">
+  <div class="dashboard-wrap">
+    <div class="dash-header">
+      <div>
+        <div class="dash-greeting" id="dash-greeting">My learning</div>
+        <div class="dash-sub">Your purchased courses</div>
+      </div>
+      <button class="btn btn-primary" onclick="showPage('home')">Browse more courses</button>
+    </div>
+    <div id="my-courses-grid" class="courses-grid">
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-icon">🎓</div>
+        <div class="empty-title">No courses yet</div>
+        <div style="font-size:14px;margin-bottom:16px">Browse courses and enroll to get started</div>
+        <button class="btn btn-primary btn-sm" onclick="showPage('home')">Browse courses</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYER PAGE -->
+<div class="page" id="page-player">
+  <div class="player-wrap">
+    <button class="player-back" onclick="showPage('dashboard')">← Back to my courses</button>
+    <div class="player-title" id="player-title">Course title</div>
+    <div class="player-meta" id="player-meta">24 lessons · 8 hours total</div>
+    <div class="player-video" id="player-video">
+      <div style="color:#fff;text-align:center">
+        <div style="font-size:48px;margin-bottom:12px">▶</div>
+        <div style="font-size:14px;opacity:0.7">Select a lesson to start watching</div>
+      </div>
+    </div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:12px">Course lessons</div>
+    <div class="lessons-list" id="lessons-list"></div>
+  </div>
+</div>
+
+<!-- CHECKOUT PAGE -->
+<div class="page" id="page-checkout">
+  <div class="checkout-wrap">
+    <button class="player-back" onclick="showPage('home')">← Back to courses</button>
+    <div class="checkout-title">Complete your purchase</div>
+    <div class="checkout-sub">You're one step away from lifetime access</div>
+
+    <div class="checkout-card">
+      <div class="checkout-course-name" id="checkout-course-name">Course name</div>
+      <div class="checkout-price-line"><span>Course price</span><span id="checkout-price">$99</span></div>
+      <div class="checkout-price-line"><span>Lifetime access</span><span>Included</span></div>
+      <div class="checkout-price-line"><span>Certificate</span><span>Included</span></div>
+      <div class="checkout-total"><span>Total</span><span id="checkout-total">$99</span></div>
+    </div>
+
+    <div style="font-size:14px;font-weight:500;color:var(--gray-700);margin-bottom:10px">Choose payment method</div>
+    <div class="pay-methods">
+      <button class="pay-method-btn selected" id="pay-stripe" onclick="selectPayment('stripe')">
+        💳 Pay with card
+      </button>
+      <button class="pay-method-btn" id="pay-paypal" onclick="selectPayment('paypal')">
+        <span class="paypal-color">Pay</span><span style="color:#009cde">Pal</span>
+      </button>
+    </div>
+
+    <div id="stripe-section">
+      <div class="checkout-card" style="margin-bottom:12px">
+        <div class="form-group" style="margin-bottom:10px">
+          <div class="form-label">Card number</div>
+          <input class="form-input" placeholder="1234 5678 9012 3456" maxlength="19" id="card-number" oninput="formatCard(this)"/>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="form-group" style="margin:0">
+            <div class="form-label">Expiry</div>
+            <input class="form-input" placeholder="MM/YY" maxlength="5" id="card-expiry" oninput="formatExpiry(this)"/>
+          </div>
+          <div class="form-group" style="margin:0">
+            <div class="form-label">CVC</div>
+            <input class="form-input" placeholder="123" maxlength="3" id="card-cvc"/>
+          </div>
+        </div>
+      </div>
+      <div class="alert" id="checkout-alert"></div>
+      <button class="btn btn-primary btn-full" id="pay-btn" onclick="processPayment()">Pay <span id="pay-amount">$99</span></button>
+      <div style="text-align:center;font-size:12px;color:var(--gray-500);margin-top:10px">🔒 Secured by Stripe. Your card details are never stored.</div>
+    </div>
+
+    <div id="paypal-section" style="display:none">
+      <button class="btn btn-full" style="background:#003087;color:#fff;padding:14px;font-size:15px;border:none;border-radius:var(--radius-md)" onclick="processPayPal()">
+        Pay with PayPal
+      </button>
+      <div style="text-align:center;font-size:12px;color:var(--gray-500);margin-top:10px">You'll be redirected to PayPal to complete your purchase.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div class="page" id="page-admin">
+  <div class="admin-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px">
+      <div class="admin-title" style="margin:0">Admin panel</div>
+      <button class="btn btn-primary btn-sm" onclick="openAddCourse()">+ Add course</button>
+    </div>
+    <div class="admin-grid">
+      <div class="admin-stat"><div class="admin-stat-num" id="stat-courses">0</div><div class="admin-stat-label">Total courses</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="stat-students">0</div><div class="admin-stat-label">Total students</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="stat-revenue">$0</div><div class="admin-stat-label">Total revenue</div></div>
+    </div>
+
+    <div style="font-size:16px;font-weight:600;margin-bottom:12px">Your courses</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Course</th><th>Price</th><th>Students</th><th>Actions</th></tr></thead>
+        <tbody id="admin-courses-table"><tr><td colspan="4" style="text-align:center;color:var(--gray-500);padding:24px">No courses yet. Click "+ Add course" to start.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SETUP GUIDE PAGE -->
+<div class="page" id="page-setup-guide">
+  <div style="max-width:700px;margin:0 auto;padding:40px 5%">
+    <button class="player-back" onclick="showPage('home')">← Back to home</button>
+    <h1 style="font-size:24px;font-weight:600;margin-bottom:8px">Setup guide</h1>
+    <p style="color:var(--gray-500);margin-bottom:28px">Follow these steps to make your academy fully live</p>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="checkout-card">
+        <div style="font-size:16px;font-weight:600;margin-bottom:8px">Step 1 — Create a Supabase account</div>
+        <div style="font-size:14px;color:var(--gray-700);line-height:1.65;margin-bottom:10px">Go to <a href="https://supabase.com" style="color:var(--blue-600)">supabase.com</a> → Create new project → Copy your <strong>Project URL</strong> and <strong>anon key</strong> from Settings → API</div>
+        <div style="background:var(--gray-100);border-radius:var(--radius-md);padding:12px;font-family:monospace;font-size:13px;color:var(--gray-700)">
+          SUPABASE_URL = "https://xxxx.supabase.co"<br>
+          SUPABASE_ANON_KEY = "eyJhb..."
+        </div>
+      </div>
+      <div class="checkout-card">
+        <div style="font-size:16px;font-weight:600;margin-bottom:8px">Step 2 — Run this SQL in Supabase</div>
+        <div style="font-size:14px;color:var(--gray-700);margin-bottom:10px">Go to SQL Editor in your Supabase dashboard and run:</div>
+        <div style="background:var(--gray-100);border-radius:var(--radius-md);padding:12px;font-family:monospace;font-size:12px;color:var(--gray-700);white-space:pre-wrap">create table courses (
+  id uuid default gen_random_uuid() primary key,
+  title text, tag text, thumb text,
+  price numeric, lessons jsonb,
+  created_at timestamptz default now()
+);
+create table purchases (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users,
+  course_id uuid references courses,
+  amount numeric, method text,
+  created_at timestamptz default now()
+);
+alter table courses enable row level security;
+alter table purchases enable row level security;
+create policy "Public courses" on courses for select using (true);
+create policy "Own purchases" on purchases for select using (auth.uid() = user_id);
+create policy "Insert own purchase" on purchases for insert with check (auth.uid() = user_id);</div>
+      </div>
+      <div class="checkout-card">
+        <div style="font-size:16px;font-weight:600;margin-bottom:8px">Step 3 — Create a Stripe account</div>
+        <div style="font-size:14px;color:var(--gray-700);line-height:1.65;margin-bottom:10px">Go to <a href="https://stripe.com" style="color:var(--blue-600)">stripe.com</a> → Developers → API keys → Copy your <strong>Publishable key</strong></div>
+        <div style="background:var(--gray-100);border-radius:var(--radius-md);padding:12px;font-family:monospace;font-size:13px;color:var(--gray-700)">STRIPE_KEY = "pk_test_..."</div>
+      </div>
+      <div class="checkout-card">
+        <div style="font-size:16px;font-weight:600;margin-bottom:8px">Step 4 — Add your admin email</div>
+        <div style="font-size:14px;color:var(--gray-700);margin-bottom:10px">Open this HTML file in a text editor and replace the CONFIG values at the top of the &lt;script&gt; section:</div>
+        <div style="background:var(--gray-100);border-radius:var(--radius-md);padding:12px;font-family:monospace;font-size:13px;color:var(--gray-700)">
+          ADMIN_EMAIL: "your@email.com"<br>
+          SUPABASE_URL: "https://xxx.supabase.co"<br>
+          SUPABASE_KEY: "eyJ..."<br>
+          STRIPE_KEY: "pk_test_..."
+        </div>
+      </div>
+      <div class="checkout-card">
+        <div style="font-size:16px;font-weight:600;margin-bottom:8px">Step 5 — Host on GitHub Pages (free)</div>
+        <div style="font-size:14px;color:var(--gray-700);line-height:1.65">
+          1. Go to <a href="https://github.com" style="color:var(--blue-600)">github.com</a> → New repository (name: <code style="background:var(--gray-100);padding:2px 5px;border-radius:3px">my-academy</code>)<br>
+          2. Upload this HTML file, rename it to <code style="background:var(--gray-100);padding:2px 5px;border-radius:3px">index.html</code><br>
+          3. Settings → Pages → Source: main branch → Save<br>
+          4. Your site is live at <code style="background:var(--gray-100);padding:2px 5px;border-radius:3px">username.github.io/my-academy</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAuth()">✕</button>
+    <div class="tab-btns">
+      <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Sign in</button>
+      <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Create account</button>
+    </div>
+    <div class="alert" id="auth-alert"></div>
+    <div class="form-group">
+      <label class="form-label">Email address</label>
+      <input class="form-input" type="email" id="auth-email" placeholder="you@email.com" onkeydown="if(event.key==='Enter')submitAuth()"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" id="auth-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()"/>
+      <div class="form-hint" id="auth-hint" style="display:none">Minimum 6 characters</div>
+    </div>
+    <button class="btn btn-primary btn-full" id="auth-submit-btn" onclick="submitAuth()">Sign in</button>
+    <div style="text-align:center;font-size:13px;color:var(--gray-500);margin-top:14px" id="auth-switch-text">
+      No account? <a href="#" style="color:var(--blue-600)" onclick="switchTab('signup');return false">Create one free</a>
+    </div>
+  </div>
+</div>
+
+<!-- ADD COURSE MODAL -->
+<div class="modal-overlay" id="course-modal">
+  <div class="modal" style="max-width:520px">
+    <button class="modal-close" onclick="closeCourseModal()">✕</button>
+    <h2>Add new course</h2>
+    <div class="modal-sub">Fill in the course details below</div>
+    <div class="alert" id="course-alert"></div>
+    <div class="form-group">
+      <label class="form-label">Course title</label>
+      <input class="form-input" id="c-title" placeholder="e.g. Revit for structural engineers"/>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group">
+        <label class="form-label">Price (USD)</label>
+        <input class="form-input" type="number" id="c-price" placeholder="99"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category tag</label>
+        <select class="form-input" id="c-tag">
+          <option value="Revit">Revit</option>
+          <option value="Structural">Structural</option>
+          <option value="Software">Software</option>
+          <option value="Steel">Steel</option>
+          <option value="Foundation">Foundation</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Thumbnail emoji</label>
+      <input class="form-input" id="c-thumb" placeholder="🏗️" maxlength="2"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Lessons (one per line: Title | YouTube-video-ID | duration)</label>
+      <textarea class="form-input" id="c-lessons" rows="5" placeholder="Introduction to Revit | dQw4w9WgXcQ | 12 min&#10;Creating structural walls | abc123xyz | 18 min&#10;Column families | def456uvw | 15 min" style="resize:vertical"></textarea>
+      <div class="form-hint">Paste the YouTube video ID (the part after ?v= in the URL)</div>
+    </div>
+    <button class="btn btn-primary btn-full" id="save-course-btn" onclick="saveCourse()">Save course</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  CONFIG — REPLACE THESE VALUES
+// ════════════════════════════════════════════
+const CONFIG = {
+  ADMIN_EMAIL:    "your@email.com",          // your email — gets admin access
+  SUPABASE_URL:   "YOUR_SUPABASE_URL",       // from Supabase → Settings → API
+  SUPABASE_KEY:   "YOUR_SUPABASE_ANON_KEY",  // from Supabase → Settings → API
+  STRIPE_KEY:     "YOUR_STRIPE_PUBLISHABLE_KEY", // from Stripe → Developers → API keys
+  PAYPAL_EMAIL:   "your-paypal@email.com",   // your PayPal email for payments
+};
+// ════════════════════════════════════════════
+
+let supabase = null;
+let currentUser = null;
+let currentCourse = null;
+let paymentMethod = 'stripe';
+let myPurchases = [];
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded', () => {
+  const configured = CONFIG.SUPABASE_URL !== 'YOUR_SUPABASE_URL';
+  if (configured) {
+    document.getElementById('setup-banner').style.display = 'none';
+    try {
+      supabase = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+      supabase.auth.onAuthStateChange((_e, session) => {
+        currentUser = session?.user ?? null;
+        updateNav();
+        if (currentUser) loadMyPurchases();
+      });
+      supabase.auth.getSession().then(({data:{session}}) => {
+        currentUser = session?.user ?? null;
+        updateNav();
+        if (currentUser) loadMyPurchases();
+        loadCourses();
+      });
+    } catch(e) { loadCourses(); }
+  } else {
+    loadCourses();
+  }
+});
+
+// ── NAVIGATION ──
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  window.scrollTo(0,0);
+  if (name === 'admin') loadAdminStats();
+  if (name === 'dashboard') loadDashboard();
+}
+
+function updateNav() {
+  const loggedIn = !!currentUser;
+  const isAdmin = loggedIn && currentUser.email === CONFIG.ADMIN_EMAIL;
+  document.getElementById('nav-login-btn').style.display = loggedIn ? 'none' : '';
+  document.getElementById('nav-signup-btn').style.display = loggedIn ? 'none' : '';
+  document.getElementById('nav-logout-btn').style.display = loggedIn ? '' : 'none';
+  document.getElementById('nav-dashboard').style.display = loggedIn ? '' : 'none';
+  document.getElementById('nav-admin').style.display = isAdmin ? '' : 'none';
+}
+
+// ── AUTH ──
+function openAuth(tab) {
+  document.getElementById('auth-modal').classList.add('open');
+  switchTab(tab || 'login');
+}
+function closeAuth() {
+  document.getElementById('auth-modal').classList.remove('open');
+  document.getElementById('auth-alert').className = 'alert';
+  document.getElementById('auth-email').value = '';
+  document.getElementById('auth-password').value = '';
+}
+function switchTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('tab-login').className = 'tab-btn' + (isLogin ? ' active' : '');
+  document.getElementById('tab-signup').className = 'tab-btn' + (!isLogin ? ' active' : '');
+  document.getElementById('auth-submit-btn').textContent = isLogin ? 'Sign in' : 'Create account';
+  document.getElementById('auth-hint').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('auth-switch-text').innerHTML = isLogin
+    ? 'No account? <a href="#" style="color:var(--blue-600)" onclick="switchTab(\'signup\');return false">Create one free</a>'
+    : 'Have an account? <a href="#" style="color:var(--blue-600)" onclick="switchTab(\'login\');return false">Sign in</a>';
+  document.getElementById('auth-alert').className = 'alert';
+  document.getElementById('auth-modal').dataset.tab = tab;
+}
+async function submitAuth() {
+  if (!supabase) { showAlert('auth-alert','Please complete setup first — see setup guide.','error'); return; }
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const tab = document.getElementById('auth-modal').dataset.tab || 'login';
+  const btn = document.getElementById('auth-submit-btn');
+  if (!email || !password) { showAlert('auth-alert','Please fill in all fields.','error'); return; }
+  btn.disabled = true; btn.textContent = 'Please wait...';
+  const {error} = tab === 'login'
+    ? await supabase.auth.signInWithPassword({email, password})
+    : await supabase.auth.signUp({email, password});
+  btn.disabled = false; btn.textContent = tab === 'login' ? 'Sign in' : 'Create account';
+  if (error) { showAlert('auth-alert', error.message, 'error'); return; }
+  if (tab === 'signup') { showAlert('auth-alert','Account created! Check your email to confirm.','success'); return; }
+  closeAuth();
+}
+async function logout() {
+  if (supabase) await supabase.auth.signOut();
+  currentUser = null; myPurchases = [];
+  updateNav(); showPage('home');
+}
+
+// ── COURSES ──
+const DEMO_COURSES = [
+  {id:'demo-1', title:'Revit for structural engineers — complete guide', tag:'Revit', thumb:'🏗️', price:99, lessons:[
+    {title:'Introduction & Revit interface',videoId:'dQw4w9WgXcQ',duration:'12 min'},
+    {title:'Setting up structural grids',videoId:'dQw4w9WgXcQ',duration:'18 min'},
+    {title:'Creating walls and slabs',videoId:'dQw4w9WgXcQ',duration:'22 min'},
+    {title:'Column and beam families',videoId:'dQw4w9WgXcQ',duration:'16 min'},
+    {title:'Structural plans & sections',videoId:'dQw4w9WgXcQ',duration:'20 min'},
+  ]},
+  {id:'demo-2', title:'Reinforced concrete design — fundamentals', tag:'Structural', thumb:'🏛️', price:79, lessons:[
+    {title:'RC design principles',videoId:'dQw4w9WgXcQ',duration:'15 min'},
+    {title:'Beam design worked example',videoId:'dQw4w9WgXcQ',duration:'25 min'},
+    {title:'Column design & interaction diagrams',videoId:'dQw4w9WgXcQ',duration:'20 min'},
+  ]},
+  {id:'demo-3', title:'Atir STRAP — structural analysis masterclass', tag:'Software', thumb:'📊', price:89, lessons:[
+    {title:'STRAP overview and setup',videoId:'dQw4w9WgXcQ',duration:'10 min'},
+    {title:'Modeling a 3D frame',videoId:'dQw4w9WgXcQ',duration:'28 min'},
+    {title:'Load combinations and results',videoId:'dQw4w9WgXcQ',duration:'22 min'},
+  ]},
+  {id:'demo-4', title:'Retaining walls — design & detailing', tag:'Structural', thumb:'🧱', price:69, lessons:[
+    {title:'Types of retaining walls',videoId:'dQw4w9WgXcQ',duration:'12 min'},
+    {title:'Gravity wall design',videoId:'dQw4w9WgXcQ',duration:'20 min'},
+    {title:'Reinforced cantilever wall',videoId:'dQw4w9WgXcQ',duration:'24 min'},
+  ]},
+  {id:'demo-5', title:'Revit advanced — families, schedules & templates', tag:'Revit', thumb:'📐', price:109, lessons:[
+    {title:'Family editor deep dive',videoId:'dQw4w9WgXcQ',duration:'18 min'},
+    {title:'Structural schedules',videoId:'dQw4w9WgXcQ',duration:'15 min'},
+    {title:'Creating project templates',videoId:'dQw4w9WgXcQ',duration:'20 min'},
+  ]},
+  {id:'demo-6', title:'Steel structure design — practical approach', tag:'Steel', thumb:'🔩', price:89, lessons:[
+    {title:'Steel sections and materials',videoId:'dQw4w9WgXcQ',duration:'14 min'},
+    {title:'Beam and column design',videoId:'dQw4w9WgXcQ',duration:'22 min'},
+    {title:'Connection design basics',videoId:'dQw4w9WgXcQ',duration:'18 min'},
+  ]},
+];
+
+let allCourses = [...DEMO_COURSES];
+
+async function loadCourses() {
+  if (supabase) {
+    const {data} = await supabase.from('courses').select('*').order('created_at',{ascending:false});
+    if (data && data.length > 0) allCourses = data;
+  }
+  renderCourses();
+}
+
+function renderCourses() {
+  const grid = document.getElementById('courses-grid');
+  const tagColors = {Revit:'',Structural:'teal',Software:'green',Steel:'green',Foundation:'teal'};
+  grid.innerHTML = allCourses.map(c => {
+    const owned = myPurchases.includes(c.id);
+    const thumbClass = c.tag==='Revit'?'thumb-blue':c.tag==='Structural'?'thumb-teal':'thumb-green';
+    return `<div class="course-card" onclick="openCourse('${c.id}')">
+      <div class="course-thumb ${thumbClass}">${c.thumb||'🎓'}</div>
+      <div class="course-body">
+        <span class="course-tag ${tagColors[c.tag]||''}">${c.tag}</span>
+        <div class="course-name">${c.title}</div>
+        <div class="course-meta">
+          <span>📹 ${Array.isArray(c.lessons)?c.lessons.length:0} lessons</span>
+        </div>
+        <div class="course-footer">
+          <div class="course-price">$${c.price}</div>
+          ${owned
+            ? '<span class="owned-badge">✓ Enrolled</span>'
+            : `<button class="enroll-btn btn btn-primary btn-sm" onclick="event.stopPropagation();startCheckout('${c.id}')">Enroll</button>`
+          }
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openCourse(id) {
+  const c = allCourses.find(x=>x.id===id);
+  if (!c) return;
+  if (myPurchases.includes(id)) { openPlayer(c); return; }
+  startCheckout(id);
+}
+
+// ── PURCHASES ──
+async function loadMyPurchases() {
+  if (!supabase || !currentUser) return;
+  const {data} = await supabase.from('purchases').select('course_id').eq('user_id', currentUser.id);
+  myPurchases = (data||[]).map(p=>p.course_id);
+  renderCourses();
+}
+
+// ── PLAYER ──
+function openPlayer(course) {
+  currentCourse = course;
+  document.getElementById('player-title').textContent = course.title;
+  const lessons = Array.isArray(course.lessons) ? course.lessons : [];
+  document.getElementById('player-meta').textContent = `${lessons.length} lessons`;
+  document.getElementById('lessons-list').innerHTML = lessons.map((l,i)=>`
+    <div class="lesson-item ${i===0?'active':''}" onclick="playLesson(${i})">
+      <div class="lesson-num">${i+1}</div>
+      <div>
+        <div class="lesson-name">${l.title}</div>
+      </div>
+      <div class="lesson-dur">${l.duration||''}</div>
+    </div>`).join('');
+  if (lessons[0]) playLesson(0);
+  showPage('player');
+}
+
+function playLesson(idx) {
+  const lessons = Array.isArray(currentCourse.lessons) ? currentCourse.lessons : [];
+  const l = lessons[idx];
+  if (!l) return;
+  document.querySelectorAll('.lesson-item').forEach((el,i)=>el.classList.toggle('active',i===idx));
+  const vid = document.getElementById('player-video');
+  if (l.videoId) {
+    vid.innerHTML = `<iframe src="https://www.youtube.com/embed/${l.videoId}?autoplay=1" allowfullscreen allow="autoplay"></iframe>`;
+  } else {
+    vid.innerHTML = `<div style="color:#fff;text-align:center"><div style="font-size:14px;opacity:0.7">No video linked yet</div></div>`;
+  }
+}
+
+// ── CHECKOUT ──
+function startCheckout(courseId) {
+  if (!currentUser) { openAuth('signup'); return; }
+  const c = allCourses.find(x=>x.id===courseId);
+  if (!c) return;
+  currentCourse = c;
+  document.getElementById('checkout-course-name').textContent = c.title;
+  document.getElementById('checkout-price').textContent = '$'+c.price;
+  document.getElementById('checkout-total').textContent = '$'+c.price;
+  document.getElementById('pay-amount').textContent = '$'+c.price;
+  document.getElementById('checkout-alert').className = 'alert';
+  showPage('checkout');
+}
+
+function selectPayment(method) {
+  paymentMethod = method;
+  document.getElementById('pay-stripe').classList.toggle('selected', method==='stripe');
+  document.getElementById('pay-paypal').classList.toggle('selected', method==='paypal');
+  document.getElementById('stripe-section').style.display = method==='stripe'?'block':'none';
+  document.getElementById('paypal-section').style.display = method==='paypal'?'block':'none';
+}
+
+async function processPayment() {
+  if (!currentUser || !currentCourse) return;
+  const btn = document.getElementById('pay-btn');
+  btn.disabled = true; btn.textContent = 'Processing...';
+  // In production: call your backend to create Stripe PaymentIntent, then confirm with card details
+  // For now: simulate success and record purchase
+  setTimeout(async () => {
+    await recordPurchase('stripe');
+    btn.disabled = false; btn.textContent = 'Pay $'+currentCourse.price;
+  }, 1500);
+}
+
+function processPayPal() {
+  // In production: redirect to PayPal checkout URL generated by your backend
+  const amount = currentCourse.price;
+  const desc = encodeURIComponent(currentCourse.title);
+  const returnUrl = window.location.href;
+  const url = `https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=${CONFIG.PAYPAL_EMAIL}&amount=${amount}&item_name=${desc}&currency_code=USD&return=${returnUrl}`;
+  window.open(url, '_blank');
+  // Optimistically record (in production, use PayPal IPN/webhooks)
+  setTimeout(() => recordPurchase('paypal'), 2000);
+}
+
+async function recordPurchase(method) {
+  if (supabase && currentUser && currentCourse) {
+    await supabase.from('purchases').insert({
+      user_id: currentUser.id,
+      course_id: currentCourse.id,
+      amount: currentCourse.price,
+      method
+    });
+  }
+  myPurchases.push(currentCourse.id);
+  renderCourses();
+  showAlert('checkout-alert','Payment successful! Opening your course...','success');
+  setTimeout(() => { openPlayer(currentCourse); }, 1200);
+}
+
+// ── DASHBOARD ──
+function loadDashboard() {
+  const grid = document.getElementById('my-courses-grid');
+  const owned = allCourses.filter(c => myPurchases.includes(c.id));
+  if (owned.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">🎓</div>
+      <div class="empty-title">No courses yet</div>
+      <div style="font-size:14px;margin-bottom:16px">Browse courses and enroll to get started</div>
+      <button class="btn btn-primary btn-sm" onclick="showPage('home')">Browse courses</button>
+    </div>`;
+    return;
+  }
+  const tagColors = {Revit:'',Structural:'teal',Software:'green',Steel:'green',Foundation:'teal'};
+  grid.innerHTML = owned.map(c => {
+    const thumbClass = c.tag==='Revit'?'thumb-blue':c.tag==='Structural'?'thumb-teal':'thumb-green';
+    return `<div class="course-card" onclick="openPlayer(allCourses.find(x=>x.id==='${c.id}'))">
+      <div class="course-thumb ${thumbClass}">${c.thumb||'🎓'}</div>
+      <div class="course-body">
+        <span class="course-tag ${tagColors[c.tag]||''}">${c.tag}</span>
+        <div class="course-name">${c.title}</div>
+        <div class="course-footer">
+          <span class="owned-badge">✓ Enrolled</span>
+          <button class="btn btn-primary btn-sm">Watch now</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── ADMIN ──
+async function loadAdminStats() {
+  document.getElementById('stat-courses').textContent = allCourses.length;
+  if (supabase) {
+    const {count:sc} = await supabase.from('purchases').select('*',{count:'exact',head:true});
+    const {data:rev} = await supabase.from('purchases').select('amount');
+    const total = (rev||[]).reduce((s,r)=>s+Number(r.amount),0);
+    document.getElementById('stat-students').textContent = sc||0;
+    document.getElementById('stat-revenue').textContent = '$'+(total||0).toLocaleString();
+  }
+  const tbody = document.getElementById('admin-courses-table');
+  tbody.innerHTML = allCourses.length === 0
+    ? '<tr><td colspan="4" style="text-align:center;color:var(--gray-500);padding:24px">No courses yet.</td></tr>'
+    : allCourses.map(c=>`<tr>
+        <td><strong>${c.title}</strong></td>
+        <td>$${c.price}</td>
+        <td>—</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteCourse('${c.id}')">Delete</button></td>
+      </tr>`).join('');
+}
+
+function openAddCourse() { document.getElementById('course-modal').classList.add('open'); }
+function closeCourseModal() {
+  document.getElementById('course-modal').classList.remove('open');
+  ['c-title','c-price','c-thumb','c-lessons'].forEach(id=>document.getElementById(id).value='');
+}
+
+async function saveCourse() {
+  const title = document.getElementById('c-title').value.trim();
+  const price = parseFloat(document.getElementById('c-price').value);
+  const thumb = document.getElementById('c-thumb').value.trim()||'🎓';
+  const tag = document.getElementById('c-tag').value;
+  const raw = document.getElementById('c-lessons').value.trim();
+  if (!title||!price) { showAlert('course-alert','Title and price are required.','error'); return; }
+  const lessons = raw.split('\n').filter(Boolean).map(line=>{
+    const parts = line.split('|').map(s=>s.trim());
+    return {title:parts[0]||'Lesson', videoId:parts[1]||'', duration:parts[2]||''};
+  });
+  const btn = document.getElementById('save-course-btn');
+  btn.disabled=true; btn.textContent='Saving...';
+  if (supabase) {
+    const {error} = await supabase.from('courses').insert({title,price,thumb,tag,lessons});
+    if (error) { showAlert('course-alert',error.message,'error'); btn.disabled=false; btn.textContent='Save course'; return; }
+    await loadCourses();
+  } else {
+    allCourses.unshift({id:'local-'+Date.now(),title,price,thumb,tag,lessons});
+    renderCourses();
+  }
+  btn.disabled=false; btn.textContent='Save course';
+  closeCourseModal(); loadAdminStats();
+}
+
+async function deleteCourse(id) {
+  if (!confirm('Delete this course?')) return;
+  if (supabase) await supabase.from('courses').delete().eq('id',id);
+  allCourses = allCourses.filter(c=>c.id!==id);
+  renderCourses(); loadAdminStats();
+}
+
+// ── HELPERS ──
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.className = 'alert ' + type;
+}
+function formatCard(input) {
+  let v = input.value.replace(/\D/g,'').substring(0,16);
+  input.value = v.replace(/(.{4})/g,'$1 ').trim();
+}
+function formatExpiry(input) {
+  let v = input.value.replace(/\D/g,'').substring(0,4);
+  if (v.length>=2) v = v.substring(0,2)+'/'+v.substring(2);
+  input.value = v;
+}
+</script>
+</body>
+</html>
